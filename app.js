@@ -1892,13 +1892,15 @@ function hideDotLabelSoon() {
 }
 
 /* ====================== 🍩 도넛 메뉴 (모바일, 왼쪽 아래 곰돌이) ====================== */
-// 곰돌이(하트)를 누르면 화면 가운데 도넛이 열리고 가운데가 심심한 토끼로 바뀜 → 누른 채로 메뉴 위로 끌고 가서 손 떼면 그 섹션으로
-// 톡 누르기만 하면 열린 채로 있어서 메뉴를 한 번 더 누르면 돼. 메뉴 말고 다른 데서 손 떼면 닫힘
+// 곰돌이(하트)를 누르면 화면 가운데 도넛이 열리고, 손가락 밑에 심심한 토끼(거꾸로 된 애)가 붙어 따라다녀
+// → 토끼를 가고 싶은 메뉴 아이콘 위에 올려놓고 손 떼면 그 섹션으로. 아이콘 밖에서 떼면 토끼는 도넛 가운데로 돌아가고 도넛은 열린 채로
+// 열린 도넛에서: 가운데 곰돌이를 꾹 누르면 다시 토끼로 바뀌어 집어 들 수 있어 / 아이콘을 톡 눌러도 이동 / 빈 데를 누르면 닫힘
 // 메뉴는 점 슬라이더(nav.secs)와 같은 목록 (숨긴 메뉴 빼고 순서 그대로). 새 섹션은 RING_ICON에 아이콘만 추가 (없으면 ✨)
 const RING_ICON = { intro: '💕', now: '🚪', gallery: '📷', calendar: '📅', bucket: '✅', recipe: '🍳', pet: '🐶', grape: '🍇', qna: '💬' };
 const RING_NAME = { intro: '처음' };   // data-nav가 길면 도넛에서만 짧게
 const RING_FACE = { idle: 'assets/menu/heart_bear.png', press: 'assets/menu/bored_bunny.png' };
-const ring = { items: [], hot: -1, press: null, open: false, R: 0, r: 0, inited: false, closeT: 0 };
+const RING_LIFT = 34;   // 끌고 다니는 토끼는 손가락보다 이만큼(px) 위에 (엄지에 가려지지 않게)
+const ring = { items: [], pos: [], hot: -1, press: null, open: false, R: 0, r: 0, icon: 48, drag: 72, inited: false, closeT: 0, backT: 0 };
 const ringName = (i) => { const s = nav.secs[i]; return s ? RING_NAME[s.dataset.sec] || s.dataset.nav : ''; };
 
 function buildRing() {
@@ -1918,7 +1920,7 @@ function buildRing() {
   if (ring.open) layoutRing();
 }
 
-// 화면 크기에 맞춰 도넛 크기 + 메뉴 자리 (12시 방향부터 시계 방향)
+// 화면 크기에 맞춰 도넛 크기 + 메뉴 자리 (12시 방향부터 시계 방향). ring.pos = 도넛 가운데 기준 아이콘 가운데 위치
 function layoutRing() {
   const n = ring.items.length || 1;
   const R = Math.round(Math.max(128, Math.min(185, Math.min(innerWidth, innerHeight) * 0.45)));
@@ -1927,24 +1929,30 @@ function layoutRing() {
   const d = $('ringDonut');
   d.style.width = d.style.height = `${R * 2}px`;
   $('ringHole').style.width = $('ringHole').style.height = `${r * 2}px`;
-  const icon = Math.round(Math.max(34, Math.min(R * 0.29, ((2 * Math.PI * mid) / n) * 0.6)));
-  $('ringPop').style.setProperty('--ri', `${icon}px`);
-  ring.items.forEach((b, i) => {
-    const a = -Math.PI / 2 + (i * 2 * Math.PI) / n;
-    b.style.left = `calc(50% + ${(Math.cos(a) * mid).toFixed(1)}px)`;
-    b.style.top = `calc(50% + ${(Math.sin(a) * mid).toFixed(1)}px)`;
+  ring.icon = Math.round(Math.max(34, Math.min(R * 0.29, ((2 * Math.PI * mid) / n) * 0.6)));
+  ring.drag = Math.round(Math.max(60, r * 1.15));
+  $('ringPop').style.setProperty('--ri', `${ring.icon}px`);
+  $('ring').style.setProperty('--rd', `${ring.drag}px`);
+  ring.pos = ring.items.map((b, i) => {
+    const a = -Math.PI / 2 + (i * 2 * Math.PI) / n, x = Math.cos(a) * mid, y = Math.sin(a) * mid;
+    b.style.left = `calc(50% + ${x.toFixed(1)}px)`;
+    b.style.top = `calc(50% + ${y.toFixed(1)}px)`;
+    // 아이콘은 이름표 때문에 버튼 가운데보다 살짝 위에 있어
+    return { x, y: y - 9 };
   });
 }
 
-// 손가락 위치 → 메뉴 번호 (도넛 구멍 안이나 너무 바깥이면 -1). 아이콘을 딱 맞게 안 눌러도 그 방향이면 골라져
-function ringIndexAt(x, y) {
-  const n = ring.items.length;
-  const c = $('ring').getBoundingClientRect();
-  const dx = x - (c.left + c.width / 2), dy = y - (c.top + c.height / 2), dist = Math.hypot(dx, dy);
-  if (!n || dist < ring.r * 0.9 || dist > ring.R * 1.3) return -1;
-  const deg = ((Math.atan2(dy, dx) * 180) / Math.PI + 90 + 360) % 360;
-  return Math.round(deg / (360 / n)) % n;
+const ringCenter = () => { const c = $('ring').getBoundingClientRect(); return { x: c.left + c.width / 2, y: c.top + c.height / 2 }; };
+// (x, y)에 가장 가까운 아이콘 번호, reach(px) 안에 없으면 -1 (애니메이션 중이어도 최종 자리로 계산)
+function ringIconAt(x, y, reach) {
+  const c = ringCenter();
+  let best = -1, bd = Infinity;
+  ring.pos.forEach((p, i) => { const d = Math.hypot(x - c.x - p.x, y - c.y - p.y); if (d < bd) { bd = d; best = i; } });
+  return bd <= reach ? best : -1;
 }
+const ringInHole = (x, y) => { const c = ringCenter(); return Math.hypot(x - c.x, y - c.y) < ring.r * 1.05; };
+// 토끼(가운데)가 아이콘이랑 겹치면 그 메뉴
+const ringDropAt = (x, y) => ringIconAt(x, y - RING_LIFT, ring.icon / 2 + ring.drag * 0.3);
 
 function setRingFace(k) {
   const img = $('ringFace'), src = RING_FACE[k];
@@ -1957,8 +1965,41 @@ function setRingHot(i) {
   if (i === ring.hot) return;
   ring.hot = i;
   ring.items.forEach((b, k) => b.classList.toggle('hot', k === i));
-  $('ringSay').textContent = i >= 0 ? `${ringName(i)} 갈래!` : '어디 갈까?';
+  $('ringDrag').classList.toggle('hot', i >= 0);
+  $('ringSay').textContent = i >= 0 ? `${ringName(i)} 갈래!` : ring.press && ring.press.grab ? '어디 데려갈까?' : '어디 갈까?';
   if (i >= 0) { try { navigator.vibrate && navigator.vibrate(8); } catch {} }
+}
+
+// 끌고 다니는 토끼: 손가락 위에 붙이기 / 도넛 가운데로 돌려보내기
+function grabBunny(x, y) {
+  clearTimeout(ring.backT);
+  const g = $('ringDrag');
+  g.classList.remove('back');
+  g.style.left = `${x}px`; g.style.top = `${y - RING_LIFT}px`;
+  g.hidden = false;
+  $('ringHole').classList.add('empty');
+}
+function moveBunny(x, y) {
+  const g = $('ringDrag');
+  g.style.left = `${x}px`; g.style.top = `${y - RING_LIFT}px`;
+}
+function returnBunny() {
+  const g = $('ringDrag'), c = ringCenter();
+  if (g.hidden) return;
+  g.classList.add('back');
+  g.style.left = `${c.x}px`; g.style.top = `${c.y}px`;
+  clearTimeout(ring.backT);
+  ring.backT = setTimeout(() => {
+    g.hidden = true; g.classList.remove('back', 'hot');
+    $('ringHole').classList.remove('empty');
+    setRingFace('idle');
+  }, 220);
+}
+function dropBunny() {
+  clearTimeout(ring.backT);
+  const g = $('ringDrag');
+  g.hidden = true; g.classList.remove('back', 'hot');
+  $('ringHole').classList.remove('empty');
 }
 
 function openRing() {
@@ -1988,12 +2029,11 @@ function closeRing() {
   $('ringFab').setAttribute('aria-expanded', 'false');
   const el = $('ring');
   el.classList.add('closing');
-  ring.closeT = setTimeout(() => { el.hidden = true; el.classList.remove('closing'); setRingFace('idle'); }, 170);
+  ring.closeT = setTimeout(() => { el.hidden = true; el.classList.remove('closing'); dropBunny(); setRingFace('idle'); }, 170);
 }
 
 function ringGo(i) {
   if (!nav.secs[i]) return closeRing();
-  setRingFace('idle');
   goToSection(i, 'smooth');
   closeRing();
 }
@@ -2005,29 +2045,45 @@ function initRing() {
   const pre = new Image(); pre.src = RING_FACE.press;   // 누르자마자 바로 바뀌게 미리 받아 두기
   fab.hidden = false;
 
+  // grab: 토끼를 집어 든 상태 (곰돌이 버튼을 눌렀거나, 열린 도넛의 가운데를 눌렀을 때)
   const down = (e, from) => {
     if (ring.press) return;
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
     const wasOpen = ring.open;
     openRing();
-    ring.press = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, from, wasOpen };
-    setRingFace('press');
-    if (from === 'ring') setRingHot(ringIndexAt(e.clientX, e.clientY));
+    const grab = from === 'fab' || ringInHole(e.clientX, e.clientY);
+    ring.press = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, from, wasOpen, grab };
+    if (grab) {
+      setRingFace('press');
+      grabBunny(e.clientX, e.clientY);
+      setRingHot(-1);
+      $('ringSay').textContent = '어디 데려갈까?';
+    }
   };
   const move = (e) => {
     const p = ring.press;
     if (!p || e.pointerId !== p.id) return;
+    if (!p.grab) return;
+    moveBunny(e.clientX, e.clientY);
     if (!p.moved && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 8) return;
     p.moved = true;
-    setRingHot(ringIndexAt(e.clientX, e.clientY));
+    setRingHot(ringDropAt(e.clientX, e.clientY));
   };
   const up = (e, cancel) => {
     const p = ring.press;
     if (!p || e.pointerId !== p.id) return;
     ring.press = null;
-    const i = cancel ? -1 : ringIndexAt(e.clientX, e.clientY);
+    if (cancel) return closeRing();
+    if (p.grab) {
+      const i = p.moved ? ringDropAt(e.clientX, e.clientY) : -1;
+      if (i >= 0) { dropBunny(); return ringGo(i); }
+      setRingHot(-1);
+      returnBunny();   // 아이콘 밖에서 놓으면 가운데로 돌아가고 도넛은 열린 채로
+      return;
+    }
+    // 열린 도넛에서 그냥 톡: 아이콘이면 이동, 빈 데면 닫기
+    const i = ringIconAt(e.clientX, e.clientY, ring.icon / 2 + 12);
     if (i >= 0) return ringGo(i);
-    if (!cancel && p.from === 'fab' && !p.moved && !p.wasOpen) { setRingFace('idle'); return; }   // 톡 → 열린 채로 기다리기
     closeRing();
   };
 

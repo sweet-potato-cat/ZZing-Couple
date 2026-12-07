@@ -872,6 +872,19 @@
   }
   .ring-hole img{width:80%;height:80%;object-fit:contain;pointer-events:none}
   .ring-hole img.pop{animation:facepop .2s ease-out}
+  .ring-hole.empty{border-style:dashed;background:rgba(255,255,255,.6)}   /* 토끼를 들고 나간 자리 */
+  .ring-hole.empty img{visibility:hidden}
+  /* 손가락 따라다니는 토끼 (크기 --rd는 layoutRing이 정해) */
+  .ring-drag{
+    position:absolute;left:0;top:0;width:var(--rd,72px);height:var(--rd,72px);object-fit:contain;
+    transform:translate(-50%,-50%) scale(1.08);pointer-events:none;z-index:2;
+    filter:drop-shadow(0 4px 0 rgba(31,31,31,.25));animation:grab .18s ease-out;
+    transition:transform .12s;
+  }
+  .ring-drag[hidden]{display:none}
+  .ring-drag.hot{transform:translate(-50%,-50%) scale(.9) rotate(-8deg)}
+  .ring-drag.back{transition:left .2s ease-in, top .2s ease-in, transform .2s;transform:translate(-50%,-50%) scale(1)}
+  @keyframes grab{from{transform:translate(-50%,-50%) scale(.7)}}
   @keyframes facepop{from{transform:scale(.82)}}
   .ring-item{
     position:absolute;transform:translate(-50%,-50%);border:none;background:none;padding:0;cursor:pointer;
@@ -1286,6 +1299,7 @@
       <div class="ring-hole" id="ringHole"><img id="ringFace" src="assets/menu/heart_bear.png" alt="" draggable="false"></div>
     </div>
   </div>
+  <img class="ring-drag" id="ringDrag" src="assets/menu/bored_bunny.png" alt="" draggable="false" hidden>
 </div>
 
 <div id="lightbox" role="dialog" aria-modal="true" aria-label="사진 크게 보기">
@@ -1418,6 +1432,6 @@
   </div>
 </div>
 
-<script type="module" src="app.js?v=ring1"></script>
+<script type="module" src="app.js?v=ring2"></script>
 </body>
 </html>
