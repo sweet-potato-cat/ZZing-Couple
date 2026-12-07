@@ -855,10 +855,16 @@
     box-shadow:0 3px 0 var(--ink);opacity:0;pointer-events:none;transition:opacity .15s;
   }
   .edge-label.show{opacity:1}
+  .hint .ph{display:none}   /* 폰용 안내 문구는 아래 @media에서만 */
   @media (hover:none) and (pointer:coarse){
     .dotnav{display:none!important}   /* 폰은 도넛 메뉴 + 가장자리 쓸기로 */
     .edge-swipe{display:block}
     .edge-swipe[hidden]{display:none}
+    /* 메뉴끼리는 쓸어서 못 넘어가게: 바깥은 손으로 스크롤 안 되고(코드로만 이동), 메뉴 안은 자유롭게 + 끝에 닿아도 바깥으로 안 번지게 */
+    .scroller{overflow-y:hidden}
+    .scene-in{overscroll-behavior-y:contain}
+    .hint .pc{display:none}
+    .hint .ph{display:inline}
   }
 
   /* ===== 🍩 도넛 메뉴 (모바일만: 왼쪽 아래 곰돌이를 누른 채로 → 가고 싶은 메뉴 위에서 손 떼기 / 톡 누르면 열린 채로) =====
@@ -1078,7 +1084,7 @@
       </svg>
       <div class="bubble bunny">토끼찡<span class="blush"></span></div>
     </div>
-    <div class="hint">내려 봐 ↓</div>
+    <div class="hint"><span class="pc">내려 봐 ↓</span><span class="ph">오른쪽 끝을 위로 쓸어 봐 →</span></div>
   </section>
 
   <section data-nav="지금 뭐해" data-sec="now" class="scene" aria-label="지금 뭐해?">
@@ -1461,6 +1467,6 @@
   </div>
 </div>
 
-<script type="module" src="app.js?v=edge1"></script>
+<script type="module" src="app.js?v=edge2"></script>
 </body>
 </html>
