@@ -836,6 +836,31 @@
   .dot-label.show{opacity:1}
   @media (max-width:600px){ .scene-in{padding-right:34px} }   /* 점 슬라이더 자리 비워 두기 */
 
+  /* ===== 👆 오른쪽 가장자리 쓸기 (폰만: 점 슬라이더 대신) =====
+     오른쪽 끝 세로 띠를 위로 쓸면 다음 메뉴, 아래로 쓸면 이전 메뉴. 길게 쓸면 여러 칸 (app.js '오른쪽 가장자리 쓸기') */
+  .edge-swipe{
+    display:none;position:fixed;z-index:29;right:0;top:22%;height:56%;width:30px;
+    touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
+  }
+  .edge-swipe i{
+    position:absolute;right:6px;top:50%;width:9px;height:64px;transform:translateY(-50%);
+    background:rgba(255,255,255,.82);border:2px solid var(--ink);border-radius:999px;
+    opacity:.45;transition:opacity .2s, height .2s;
+  }
+  .edge-swipe.on i{opacity:1;height:96px}
+  .edge-label{
+    position:fixed;z-index:29;right:40px;top:50%;transform:translateY(-50%);
+    background:var(--paper);border:2px solid var(--ink);border-radius:999px;padding:1px 12px 3px;
+    font-family:var(--hand);font-weight:700;font-size:1.25rem;white-space:nowrap;
+    box-shadow:0 3px 0 var(--ink);opacity:0;pointer-events:none;transition:opacity .15s;
+  }
+  .edge-label.show{opacity:1}
+  @media (hover:none) and (pointer:coarse){
+    .dotnav{display:none!important}   /* 폰은 도넛 메뉴 + 가장자리 쓸기로 */
+    .edge-swipe{display:block}
+    .edge-swipe[hidden]{display:none}
+  }
+
   /* ===== 🍩 도넛 메뉴 (모바일만: 왼쪽 아래 곰돌이를 누른 채로 → 가고 싶은 메뉴 위에서 손 떼기 / 톡 누르면 열린 채로) =====
      크기·위치는 app.js의 layoutRing()이 화면에 맞춰 정해 (--ri: 아이콘 크기) */
   .ring-fab{
@@ -1287,6 +1312,10 @@
   <div class="dot-label" id="dotLabel" aria-hidden="true"></div>
 </nav>
 
+<!-- ============ 👆 오른쪽 가장자리 쓸기 (폰: 위로 쓸면 다음 메뉴 / 아래로 이전 메뉴) ============ -->
+<div class="edge-swipe" id="edgeSwipe" aria-hidden="true" hidden><i></i></div>
+<div class="edge-label" id="edgeLabel" aria-hidden="true"></div>
+
 <!-- ============ 🍩 도넛 메뉴 (모바일: 왼쪽 아래 곰돌이) ============ -->
 <button class="ring-fab" id="ringFab" type="button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="ring" hidden>
   <img src="assets/menu/heart_bear.png" alt="" draggable="false">
@@ -1432,6 +1461,6 @@
   </div>
 </div>
 
-<script type="module" src="app.js?v=flick1"></script>
+<script type="module" src="app.js?v=edge1"></script>
 </body>
 </html>

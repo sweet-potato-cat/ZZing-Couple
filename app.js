@@ -1748,71 +1748,34 @@ document.addEventListener('keydown', (e) => {
   // 👆 섹션 넘기기는 직접: 아이폰은 섹션 안 스크롤이 끝에 닿으면 바깥으로 안 넘겨주고 그 자리에서 고무줄처럼 튕기기만 해
   //    (폰에선 거의 모든 섹션이 화면보다 살짝 길어서 → 다음 메뉴로 아예 안 넘어갔어)
   //    → 안쪽이 맨 위인데 아래로 / 맨 아래인데 위로 쓸면: 튕김을 막고, 손 떼면 옆 섹션으로 한 칸
-  // 💨 휙 넘기기: 긴 섹션 한가운데서도 '휙' 빠르게 쓸면 끝까지 안 내려가도 바로 옆 섹션으로 (천천히 끌면 섹션 안에서 스크롤)
-  //    얼마나 빨라야 '휙'인지는 FLICK_* 숫자로 조절 (너무 잘 넘어가면 FLICK_SPEED를 올리고, 안 넘어가면 내리기)
-  const FLICK_SPEED = 0.8;   // 손 떼기 직전 0.1초 동안 속도 (px/ms) 이상이면 휙
-  const FLICK_DIST = 40;     // 최소 이만큼(px)은 쓸어야
-  const FLICK_TIME = 300;    // 손 댄 뒤 이 시간(ms) 안에 뗀 짧은 쓸기만 (길게 끌다 놓는 건 섹션 안 스크롤)
-  const g = { y0: 0, x0: 0, t0: 0, pts: [], inn: null, atTop: false, atBottom: false, out: 0, decided: false, vert: false, flickable: false };
-  // 섹션 안에 따로 위아래로 스크롤되는 칸(목록 등)이나 입력칸에서 시작했으면 휙 넘기기는 안 함
-  const ownScroll = (el, inn) => {
-    for (let n = el; n && n !== inn; n = n.parentElement) {
-      if (n.matches && n.matches('input, textarea, select, [contenteditable="true"]')) return true;
-      if (n.scrollHeight > n.clientHeight + 1) { const o = getComputedStyle(n).overflowY; if (o === 'auto' || o === 'scroll') return true; }
-    }
-    return false;
-  };
-  const goSide = (out) => {
-    const secs = visible(), i = secs.indexOf(g.inn.parentElement), to = secs[i + out];
-    if (!to) return false;
-    sc.scrollTo({ top: to.offsetTop, behavior: 'smooth' });
-    return true;
-  };
+  const g = { y0: 0, x0: 0, inn: null, atTop: false, atBottom: false, out: 0, decided: false };
   sc.addEventListener('touchstart', (e) => {
     const inn = e.target.closest && e.target.closest('.scene-in');
-    g.inn = inn; g.decided = false; g.vert = false; g.out = 0;
-    if (!inn || e.touches.length > 1) { g.inn = null; return; }
-    g.y0 = e.touches[0].clientY; g.x0 = e.touches[0].clientX; g.t0 = e.timeStamp;
-    g.pts = [{ y: g.y0, t: e.timeStamp }];
+    g.inn = inn; g.decided = false; g.out = 0;
+    if (!inn || e.touches.length > 1) return;
+    g.y0 = e.touches[0].clientY; g.x0 = e.touches[0].clientX;
     g.atTop = inn.scrollTop <= 1;
     g.atBottom = inn.scrollTop + inn.clientHeight >= inn.scrollHeight - 1;
-    g.flickable = inn.scrollHeight > inn.clientHeight + 1 && !ownScroll(e.target, inn);
   }, { passive: true });
   sc.addEventListener('touchmove', (e) => {
     if (!g.inn) return;
-    if (e.touches.length > 1) { g.inn = null; return; }   // 두 손가락(확대)은 상관 안 함
-    const y = e.touches[0].clientY, dy = y - g.y0, dx = e.touches[0].clientX - g.x0;
-    g.pts.push({ y, t: e.timeStamp });
-    if (g.pts.length > 8) g.pts.shift();
+    const dy = e.touches[0].clientY - g.y0, dx = e.touches[0].clientX - g.x0;
     if (!g.decided) {
       if (Math.abs(dy) < 6 && Math.abs(dx) < 6) return;
       g.decided = true;
       if (Math.abs(dx) > Math.abs(dy)) return;   // 옆으로 쓸기(갤러리·문패)는 상관 안 함
-      g.vert = true;
       if (dy < 0 && g.atBottom) g.out = 1;        // 손가락 위로 + 안쪽 맨 아래 → 다음 섹션
       else if (dy > 0 && g.atTop) g.out = -1;     // 손가락 아래로 + 안쪽 맨 위 → 이전 섹션
     }
     if (g.out && e.cancelable) e.preventDefault();   // 안쪽 튕김 / 바깥 스크롤 막고 우리가 넘김
   }, { passive: false });
   sc.addEventListener('touchend', (e) => {
-    if (!g.inn || !g.vert) return;
-    const y1 = e.changedTouches[0] ? e.changedTouches[0].clientY : g.y0, dy = y1 - g.y0;
-    if (g.out) {
-      const out = g.out; g.out = 0;
-      if (Math.abs(dy) < 24 || Math.sign(-dy) !== out) return;   // 너무 짧거나 방향이 바뀌었으면 그대로
-      goSide(out);
-      return;
-    }
-    // 💨 휙?
-    if (!g.flickable || Math.abs(dy) < FLICK_DIST || e.timeStamp - g.t0 > FLICK_TIME) return;
-    const p0 = g.pts.find((p) => e.timeStamp - p.t <= 100) || g.pts[0];
-    const v = (y1 - p0.y) / Math.max(16, e.timeStamp - p0.t);
-    if (Math.abs(v) < FLICK_SPEED || Math.sign(v) !== Math.sign(dy)) return;
-    const inn = g.inn;
-    if (!goSide(dy < 0 ? 1 : -1)) return;   // 맨 끝 섹션이면 그냥 섹션 안에서 쭉 미끄러지게
-    // 섹션 안에서 관성으로 계속 미끄러지는 걸 멈추기 (아이폰은 overflow를 잠깐 끄면 멈춰)
-    inn.style.overflowY = 'hidden';
-    setTimeout(() => { inn.style.overflowY = ''; }, 400);
+    if (!g.inn || !g.out) return;
+    const dy = (e.changedTouches[0] ? e.changedTouches[0].clientY : g.y0) - g.y0;
+    const out = g.out; g.out = 0;
+    if (Math.abs(dy) < 24 || Math.sign(-dy) !== out) return;   // 너무 짧거나 방향이 바뀌었으면 그대로
+    const secs = visible(), i = secs.indexOf(g.inn.parentElement), to = secs[i + out];
+    if (to) sc.scrollTo({ top: to.offsetTop, behavior: 'smooth' });
   }, { passive: true });
 })();
 
@@ -1881,6 +1844,7 @@ function initDotNav() {
   syncDotNav();
   wakeNav();
   initRing();
+  initEdgeSwipe();
 }
 
 function dotIndexAt(y) {
@@ -1926,6 +1890,62 @@ function showDotLabel(i) {
 function hideDotLabelSoon() {
   clearTimeout(nav.labelT);
   nav.labelT = setTimeout(() => $('dotLabel').classList.remove('show'), 700);
+}
+
+/* ====================== 👆 오른쪽 가장자리 쓸기 (폰: 점 슬라이더 대신) ====================== */
+// 오른쪽 끝 세로 띠를 위로 쓸면 다음 메뉴, 아래로 쓸면 이전 메뉴 (화면 스크롤이랑 같은 방향)
+// 한 번 쓸면 한 칸, 손 떼지 않고 계속 쓸면 EDGE_STEP(px)마다 한 칸씩 더. 옆에 메뉴 이름이 잠깐 떠
+// 메뉴 목록은 점 슬라이더(nav.secs)와 같아 (숨긴 메뉴 빼고). 폰에서만 보여 (index.html의 @media)
+const EDGE_FIRST = 26;   // 처음 한 칸 넘어가는 데 필요한 거리(px)
+const EDGE_STEP = 56;    // 그다음부터 한 칸 더 가려면 이만큼(px)씩
+const edge = { drag: null, labelT: 0, inited: false };
+
+function showEdgeLabel(i) {
+  const lab = $('edgeLabel'), s = nav.secs[i];
+  if (!s) return;
+  clearTimeout(edge.labelT);
+  lab.textContent = s.dataset.nav;
+  lab.classList.add('show');
+}
+function hideEdgeLabelSoon() {
+  clearTimeout(edge.labelT);
+  edge.labelT = setTimeout(() => $('edgeLabel').classList.remove('show'), 700);
+}
+
+function initEdgeSwipe() {
+  const el = $('edgeSwipe');
+  if (!el || edge.inited) return;
+  edge.inited = true;
+  el.hidden = false;
+  el.addEventListener('pointerdown', (e) => {
+    try { el.setPointerCapture(e.pointerId); } catch {}
+    syncDotNav();
+    edge.drag = { id: e.pointerId, y: e.clientY, at: Math.max(0, nav.cur), steps: 0 };
+    el.classList.add('on');
+  });
+  el.addEventListener('pointermove', (e) => {
+    const d = edge.drag;
+    if (!d || e.pointerId !== d.id) return;
+    const need = d.steps ? EDGE_STEP : EDGE_FIRST, dy = e.clientY - d.y;
+    if (Math.abs(dy) < need) return;
+    const to = d.at + (dy < 0 ? 1 : -1);   // 손가락 위로 → 다음 메뉴
+    d.y = e.clientY;   // 여기서부터 다시 재기 (방향을 바꾸면 거꾸로도 가)
+    if (!nav.secs[to]) return;
+    d.at = to; d.steps++;
+    goToSection(to, 'smooth');
+    showEdgeLabel(to);
+    haptic();
+  });
+  const end = (e) => {
+    const d = edge.drag;
+    if (!d || e.pointerId !== d.id) return;
+    edge.drag = null;
+    el.classList.remove('on');
+    hideEdgeLabelSoon();
+  };
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', end);
+  el.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 
 /* ====================== 🍩 도넛 메뉴 (모바일, 왼쪽 아래 곰돌이) ====================== */
