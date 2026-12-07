@@ -94,5 +94,65 @@
   {
     "file": "burp_rab.png",
     "label": "꺼-억"
+  },
+  {
+    "file": "toast_bear.png",
+    "label": "대빵 사랑해"
+  },
+  {
+    "file": "hi_bear.png",
+    "label": "안뇽"
+  },
+  {
+    "file": "chill_bear.png",
+    "label": "대충살자 나처럼"
+  },
+  {
+    "file": "heart_rab.png",
+    "label": "하트 받아♥"
+  },
+  {
+    "file": "tremble_rab.png",
+    "label": "부들부들"
+  },
+  {
+    "file": "sorry_rab.png",
+    "label": "미아내.."
+  },
+  {
+    "file": "belly.png",
+    "label": "뱃살공격"
+  },
+  {
+    "file": "stuck.png",
+    "label": "껌딱찡♥"
+  },
+  {
+    "file": "snow.png",
+    "label": "눈 온다!"
+  },
+  {
+    "file": "judge_rab.png",
+    "label": "안돼 돌아가"
+  },
+  {
+    "file": "wakeup.png",
+    "label": "일어나아"
+  },
+  {
+    "file": "busy_rab.png",
+    "label": "바쁜가"
+  },
+  {
+    "file": "forever.png",
+    "label": "평생 내꺼"
+  },
+  {
+    "file": "miss_bear.png",
+    "label": "보고싶어 버튼"
+  },
+  {
+    "file": "ogu_bear.png",
+    "label": "오구오구♥"
   }
 ]
