@@ -1954,6 +1954,23 @@ const ringInHole = (x, y) => { const c = ringCenter(); return Math.hypot(x - c.x
 // 토끼(가운데)가 아이콘이랑 겹치면 그 메뉴
 const ringDropAt = (x, y) => ringIconAt(x, y - RING_LIFT, ring.icon / 2 + ring.drag * 0.3);
 
+// 📳 햅틱 한 번 톡: 안드로이드는 navigator.vibrate, 아이폰(iOS 18+)은 vibrate가 없어서
+// 숨긴 스위치 체크박스(<input type="checkbox" switch>)를 눌러서 나는 '틱' 진동을 빌려 써
+// (아이폰 설정 → 사운드 및 햅틱 → 시스템 햅틱이 켜져 있어야 느껴져. iOS 17 이하는 조용히 아무 일 없음)
+function haptic() {
+  try { if (navigator.vibrate && navigator.vibrate(10)) return; } catch {}
+  try {
+    const lab = document.createElement('label'), inp = document.createElement('input');
+    lab.setAttribute('aria-hidden', 'true'); lab.style.display = 'none';
+    inp.type = 'checkbox'; inp.setAttribute('switch', '');
+    lab.addEventListener('click', (e) => e.stopPropagation());   // 다른 '바깥 누르면 닫기'가 반응하지 않게
+    lab.appendChild(inp);
+    document.head.appendChild(lab);
+    lab.click();
+    lab.remove();
+  } catch {}
+}
+
 function setRingFace(k) {
   const img = $('ringFace'), src = RING_FACE[k];
   if (img.getAttribute('src') === src) return;
@@ -1967,7 +1984,7 @@ function setRingHot(i) {
   ring.items.forEach((b, k) => b.classList.toggle('hot', k === i));
   $('ringDrag').classList.toggle('hot', i >= 0);
   $('ringSay').textContent = i >= 0 ? `${ringName(i)} 갈래!` : ring.press && ring.press.grab ? '어디 데려갈까?' : '어디 갈까?';
-  if (i >= 0) { try { navigator.vibrate && navigator.vibrate(8); } catch {} }
+  if (i >= 0) haptic();   // 메뉴 위에 올라갈 때마다 톡
 }
 
 // 끌고 다니는 토끼: 손가락 위에 붙이기 / 도넛 가운데로 돌려보내기
