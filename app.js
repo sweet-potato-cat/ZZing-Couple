@@ -1954,9 +1954,12 @@ const ringInHole = (x, y) => { const c = ringCenter(); return Math.hypot(x - c.x
 // 토끼(가운데)가 아이콘이랑 겹치면 그 메뉴
 const ringDropAt = (x, y) => ringIconAt(x, y - RING_LIFT, ring.icon / 2 + ring.drag * 0.3);
 
-// 📳 햅틱 한 번 톡: 안드로이드는 navigator.vibrate, 아이폰(iOS 18+)은 vibrate가 없어서
+// 📳 햅틱 한 번 톡: 안드로이드는 navigator.vibrate, 아이폰은 vibrate가 없어서
 // 숨긴 스위치 체크박스(<input type="checkbox" switch>)를 눌러서 나는 '틱' 진동을 빌려 써
-// (아이폰 설정 → 사운드 및 햅틱 → 시스템 햅틱이 켜져 있어야 느껴져. iOS 17 이하는 조용히 아무 일 없음)
+// ⚠️ 아이폰은 손가락을 톡 누르거나 뗄 때(pointerup 등)만 돼. 끄는 도중(pointermove)엔 WebKit이 막아서 조용해
+//    그래서 도넛 메뉴는 메뉴 위에 올라갈 때(안드로이드) + 놓는 순간(아이폰도) 둘 다 불러
+//    iOS 17.4~26.4에서만 된다는 얘기가 있어 (26.5에서 막혔다고). 앱으로 감싸면 여기만 진짜 햅틱으로 바꾸면 돼
+// (아이폰 설정 → 사운드 및 햅틱 → 시스템 햅틱이 켜져 있어야 느껴져)
 function haptic() {
   try { if (navigator.vibrate && navigator.vibrate(10)) return; } catch {}
   try {
@@ -2093,14 +2096,14 @@ function initRing() {
     if (cancel) return closeRing();
     if (p.grab) {
       const i = p.moved ? ringDropAt(e.clientX, e.clientY) : -1;
-      if (i >= 0) { dropBunny(); return ringGo(i); }
+      if (i >= 0) { haptic(); dropBunny(); return ringGo(i); }   // 놓는 순간 톡 (아이폰은 끄는 도중엔 막혀 있고 손 뗄 때만 돼)
       setRingHot(-1);
       returnBunny();   // 아이콘 밖에서 놓으면 가운데로 돌아가고 도넛은 열린 채로
       return;
     }
     // 열린 도넛에서 그냥 톡: 아이콘이면 이동, 빈 데면 닫기
     const i = ringIconAt(e.clientX, e.clientY, ring.icon / 2 + 12);
-    if (i >= 0) return ringGo(i);
+    if (i >= 0) { haptic(); return ringGo(i); }
     closeRing();
   };
 
