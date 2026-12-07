@@ -47,7 +47,7 @@ python3 encrypt_photos.py              # 처음 실행 때 비밀번호(8자 이
 - 섹션은 딱 한 화면, 내용이 화면보다 긴 섹션(포도 심기·일정·긴 목록)은 **섹션 안에서 자유롭게** 스크롤
 - 📱 **폰: 메뉴끼리는 쓸어서 안 넘어가** (바깥 스크롤을 꺼 둠: `index.html` @media의 `.scroller{overflow-y:hidden}`). 메뉴 이동은 **오른쪽 가장자리 쓸기** 아니면 **🍩 도넛 메뉴**로만
   - 다른 메뉴로 가면 그 메뉴는 늘 맨 위부터 보여. 섹션 안에서 끝에 닿아도 바깥으로 안 번져 (`overscroll-behavior: contain`)
-  - 첫 화면 안내도 폰에선 "오른쪽 끝을 위로 쓸어 봐 →"
+  - 메뉴 사이 이동은 `app.js`의 `scrollPageTo()`가 직접 움직여 (아이폰은 꺼 둔 스크롤에 smooth를 안 해 줘서)
 - 💻 컴퓨터: 바깥은 **한 번 휠 = 한 섹션** (mandatory 스냅), 위 섹션으로 돌아가면 그 섹션 끝부터 보여 (긴 페이지처럼 이어지게)
 - 구조는 `app.js` 맨 위에서 자동으로 감싸: `section.scene > .scene-in(스크롤) > .scene-body(내용)`. 새 섹션도 그냥 `<section class="scene">`만 쓰면 돼
 

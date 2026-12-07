@@ -540,7 +540,7 @@ $('galAll').addEventListener('click', () => {
   renderGallery();
   if (!gal.expanded) {   // 접으면 갤러리 맨 위로 돌아오기
     const sec = document.querySelector('.scene[data-nav="갤러리"]');
-    if (sec) $('scroller').scrollTo({ top: sec.offsetTop, behavior: 'smooth' });
+    if (sec) scrollPageTo(sec.offsetTop, 'smooth');
   }
 });
 
@@ -1833,10 +1833,24 @@ function dotIndexAt(y) {
   nav.btns.forEach((b, i) => { const r = b.getBoundingClientRect(); const d = Math.abs(r.top + r.height / 2 - y); if (d < bd) { bd = d; best = i; } });
   return best;
 }
+// 바깥(섹션 사이) 이동. 폰은 바깥 스크롤을 꺼 둬서(overflow hidden) 아이폰이 scrollTo의 smooth를 무시해 → 직접 조금씩 움직여
+function scrollPageTo(top, behavior) {
+  const sc = $('scroller');
+  cancelAnimationFrame(scrollPageTo.raf);
+  if (!matchMedia('(hover:none) and (pointer:coarse)').matches) { sc.scrollTo({ top, behavior }); return; }
+  if (behavior !== 'smooth') { sc.scrollTop = top; return; }
+  const from = sc.scrollTop, d = top - from, t0 = performance.now(), dur = Math.min(520, 260 + Math.abs(d) * 0.08);
+  const step = (now) => {
+    const p = Math.min(1, (now - t0) / dur);
+    sc.scrollTop = from + d * (1 - Math.pow(1 - p, 3));   // 처음엔 빠르게, 끝에서 살살
+    if (p < 1) scrollPageTo.raf = requestAnimationFrame(step);
+  };
+  scrollPageTo.raf = requestAnimationFrame(step);
+}
 function goToSection(i, behavior) {
   const s = nav.secs[i];
   if (!s) return;
-  $('scroller').scrollTo({ top: s.offsetTop, behavior });
+  scrollPageTo(s.offsetTop, behavior);
   setDotCurrent(i);
 }
 function setDotCurrent(i) {
