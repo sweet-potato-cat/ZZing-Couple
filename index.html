@@ -836,6 +836,67 @@
   .dot-label.show{opacity:1}
   @media (max-width:600px){ .scene-in{padding-right:34px} }   /* 점 슬라이더 자리 비워 두기 */
 
+  /* ===== 🍩 도넛 메뉴 (모바일만: 왼쪽 아래 곰돌이를 누른 채로 → 가고 싶은 메뉴 위에서 손 떼기 / 톡 누르면 열린 채로) =====
+     크기·위치는 app.js의 layoutRing()이 화면에 맞춰 정해 (--ri: 아이콘 크기) */
+  .ring-fab{
+    position:fixed;z-index:30;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));
+    width:58px;height:58px;border-radius:50%;padding:0;cursor:pointer;overflow:hidden;
+    background:var(--paper);border:var(--line);box-shadow:0 4px 0 var(--ink);
+    display:none;place-items:center;-webkit-tap-highlight-color:transparent;
+    touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+    transition:bottom .25s ease, transform .08s, box-shadow .08s, opacity .15s;
+  }
+  @media (hover:none) and (pointer:coarse){ .ring-fab{display:grid} }
+  .ring-fab[hidden]{display:none!important}
+  .ring-fab img{width:52px;height:52px;margin-top:4px;object-fit:contain;pointer-events:none}
+  .ring-fab:active{transform:translateY(4px);box-shadow:0 0 0 var(--ink)}
+  .ring-fab[aria-expanded="true"]{opacity:0}
+  .ring{
+    position:fixed;inset:0;z-index:35;background:rgba(31,31,31,.3);
+    touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+    animation:ringdim .18s ease-out;
+  }
+  .ring[hidden]{display:none!important}
+  .ring.closing{opacity:0;transition:opacity .16s}
+  @keyframes ringdim{from{opacity:0}}
+  .ring-donut{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+  .ring-pop{
+    position:absolute;inset:0;border-radius:50%;
+    background:var(--mint);border:var(--line);box-shadow:0 6px 0 var(--ink);
+    animation:ringpop .26s cubic-bezier(.3,1.5,.6,1);
+  }
+  @keyframes ringpop{from{opacity:0;transform:scale(.25)}}
+  .ring-hole{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;
+    background:var(--paper);border:var(--line);display:grid;place-items:center;
+  }
+  .ring-hole img{width:80%;height:80%;object-fit:contain;pointer-events:none}
+  .ring-hole img.pop{animation:facepop .2s ease-out}
+  @keyframes facepop{from{transform:scale(.82)}}
+  .ring-item{
+    position:absolute;transform:translate(-50%,-50%);border:none;background:none;padding:0;cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;gap:2px;-webkit-tap-highlight-color:transparent;
+  }
+  .ri-ic{
+    position:relative;width:var(--ri,48px);height:var(--ri,48px);border-radius:30%;
+    background:var(--paper);border:2px solid var(--ink);box-shadow:0 3px 0 var(--ink);
+    display:grid;place-items:center;font-size:calc(var(--ri,48px) * .52);line-height:1;
+    transition:transform .14s, background .14s;
+  }
+  .ri-t{font-family:var(--hand);font-weight:700;font-size:1rem;line-height:1;white-space:nowrap;color:var(--ink)}
+  .ring-item.cur .ri-t::after{content:"";display:block;width:6px;height:6px;margin:3px auto 0;border-radius:50%;background:var(--heart);border:1.5px solid var(--ink)}
+  .ring-item.has-new .ri-ic::after{content:"";position:absolute;top:-6px;right:-6px;width:13px;height:13px;border-radius:50%;background:#E8696A;border:2px solid var(--ink)}
+  .ring-item.hot .ri-ic{background:var(--bear);transform:scale(1.22) translateY(-3px)}
+  .ring-say{
+    position:absolute;left:50%;bottom:calc(100% + 22px);transform:translateX(-50%);
+    background:var(--paper);border:var(--line);border-radius:999px;padding:2px 18px 5px;
+    font-family:var(--hand);font-weight:700;font-size:1.5rem;white-space:nowrap;box-shadow:0 3px 0 var(--ink);
+  }
+  .ring-say::after{
+    content:"";position:absolute;left:50%;bottom:-11px;width:16px;height:16px;background:var(--paper);
+    border-right:var(--line);border-bottom:var(--line);transform:translateX(-50%) rotate(45deg);border-bottom-right-radius:4px;
+  }
+
   /* ===== 서로 더 알아가기 ===== */
   .qa-card{border:var(--line);border-radius:18px;background:var(--mint);padding:14px 14px 12px;box-shadow:0 4px 0 var(--ink)}
   .qa-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
@@ -1213,6 +1274,20 @@
   <div class="dot-label" id="dotLabel" aria-hidden="true"></div>
 </nav>
 
+<!-- ============ 🍩 도넛 메뉴 (모바일: 왼쪽 아래 곰돌이) ============ -->
+<button class="ring-fab" id="ringFab" type="button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="ring" hidden>
+  <img src="assets/menu/heart_bear.png" alt="" draggable="false">
+</button>
+<div class="ring" id="ring" role="dialog" aria-label="메뉴" hidden>
+  <div class="ring-donut" id="ringDonut">
+    <div class="ring-pop" id="ringPop">
+      <div class="ring-say" id="ringSay" aria-live="polite">어디 갈까?</div>
+      <div id="ringItems"></div>
+      <div class="ring-hole" id="ringHole"><img id="ringFace" src="assets/menu/heart_bear.png" alt="" draggable="false"></div>
+    </div>
+  </div>
+</div>
+
 <div id="lightbox" role="dialog" aria-modal="true" aria-label="사진 크게 보기">
   <img id="lbImg" alt="">
   <p class="lb-cap" id="lbCap"></p>
@@ -1343,6 +1418,6 @@
   </div>
 </div>
 
-<script type="module" src="app.js?v=food3"></script>
+<script type="module" src="app.js?v=ring1"></script>
 </body>
 </html>

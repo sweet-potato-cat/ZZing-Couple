@@ -1701,7 +1701,7 @@ function watchFooter() {
   const f = document.querySelector('footer'), fab = $('emoFab');
   if (!f || !('IntersectionObserver' in window)) return;
   new IntersectionObserver(([en]) => {
-    fab.style.bottom = en.isIntersecting ? `calc(${Math.round(f.offsetHeight) + 26}px + env(safe-area-inset-bottom,0px))` : '';
+    fab.style.bottom = $('ringFab').style.bottom = en.isIntersecting ? `calc(${Math.round(f.offsetHeight) + 26}px + env(safe-area-inset-bottom,0px))` : '';
     $('emoPop').style.bottom = en.isIntersecting ? `calc(${Math.round(f.offsetHeight) + 98}px + env(safe-area-inset-bottom,0px))` : '';
   }, { root: $('scroller'), threshold: 0.01 }).observe(f);
 }
@@ -1799,6 +1799,7 @@ function buildDots() {
     return b;
   });
   syncDotNav();
+  buildRing();   // 🍩 도넛 메뉴도 같은 목록으로
 }
 
 function initDotNav() {
@@ -1842,6 +1843,7 @@ function initDotNav() {
   }, { passive: true });
   syncDotNav();
   wakeNav();
+  initRing();
 }
 
 function dotIndexAt(y) {
@@ -1887,6 +1889,161 @@ function showDotLabel(i) {
 function hideDotLabelSoon() {
   clearTimeout(nav.labelT);
   nav.labelT = setTimeout(() => $('dotLabel').classList.remove('show'), 700);
+}
+
+/* ====================== 🍩 도넛 메뉴 (모바일, 왼쪽 아래 곰돌이) ====================== */
+// 곰돌이(하트)를 누르면 화면 가운데 도넛이 열리고 가운데가 심심한 토끼로 바뀜 → 누른 채로 메뉴 위로 끌고 가서 손 떼면 그 섹션으로
+// 톡 누르기만 하면 열린 채로 있어서 메뉴를 한 번 더 누르면 돼. 메뉴 말고 다른 데서 손 떼면 닫힘
+// 메뉴는 점 슬라이더(nav.secs)와 같은 목록 (숨긴 메뉴 빼고 순서 그대로). 새 섹션은 RING_ICON에 아이콘만 추가 (없으면 ✨)
+const RING_ICON = { intro: '💕', now: '🚪', gallery: '📷', calendar: '📅', bucket: '✅', recipe: '🍳', pet: '🐶', grape: '🍇', qna: '💬' };
+const RING_NAME = { intro: '처음' };   // data-nav가 길면 도넛에서만 짧게
+const RING_FACE = { idle: 'assets/menu/heart_bear.png', press: 'assets/menu/bored_bunny.png' };
+const ring = { items: [], hot: -1, press: null, open: false, R: 0, r: 0, inited: false, closeT: 0 };
+const ringName = (i) => { const s = nav.secs[i]; return s ? RING_NAME[s.dataset.sec] || s.dataset.nav : ''; };
+
+function buildRing() {
+  const box = $('ringItems');
+  if (!box) return;
+  box.innerHTML = '';
+  ring.items = nav.secs.map((s, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'ring-item'; b.setAttribute('aria-label', `${s.dataset.nav}(으)로 가기`);
+    const ic = document.createElement('span'); ic.className = 'ri-ic'; ic.textContent = RING_ICON[s.dataset.sec] || '✨';
+    const t = document.createElement('span'); t.className = 'ri-t'; t.textContent = ringName(i);
+    b.append(ic, t);
+    b.addEventListener('click', (e) => { if (e.detail === 0) ringGo(i); });   // 키보드(Enter)용, 손가락은 아래 pointer로
+    box.appendChild(b);
+    return b;
+  });
+  if (ring.open) layoutRing();
+}
+
+// 화면 크기에 맞춰 도넛 크기 + 메뉴 자리 (12시 방향부터 시계 방향)
+function layoutRing() {
+  const n = ring.items.length || 1;
+  const R = Math.round(Math.max(128, Math.min(185, Math.min(innerWidth, innerHeight) * 0.45)));
+  const r = Math.round(R * 0.4), mid = (R + r) / 2;
+  ring.R = R; ring.r = r;
+  const d = $('ringDonut');
+  d.style.width = d.style.height = `${R * 2}px`;
+  $('ringHole').style.width = $('ringHole').style.height = `${r * 2}px`;
+  const icon = Math.round(Math.max(34, Math.min(R * 0.29, ((2 * Math.PI * mid) / n) * 0.6)));
+  $('ringPop').style.setProperty('--ri', `${icon}px`);
+  ring.items.forEach((b, i) => {
+    const a = -Math.PI / 2 + (i * 2 * Math.PI) / n;
+    b.style.left = `calc(50% + ${(Math.cos(a) * mid).toFixed(1)}px)`;
+    b.style.top = `calc(50% + ${(Math.sin(a) * mid).toFixed(1)}px)`;
+  });
+}
+
+// 손가락 위치 → 메뉴 번호 (도넛 구멍 안이나 너무 바깥이면 -1). 아이콘을 딱 맞게 안 눌러도 그 방향이면 골라져
+function ringIndexAt(x, y) {
+  const n = ring.items.length;
+  const c = $('ring').getBoundingClientRect();
+  const dx = x - (c.left + c.width / 2), dy = y - (c.top + c.height / 2), dist = Math.hypot(dx, dy);
+  if (!n || dist < ring.r * 0.9 || dist > ring.R * 1.3) return -1;
+  const deg = ((Math.atan2(dy, dx) * 180) / Math.PI + 90 + 360) % 360;
+  return Math.round(deg / (360 / n)) % n;
+}
+
+function setRingFace(k) {
+  const img = $('ringFace'), src = RING_FACE[k];
+  if (img.getAttribute('src') === src) return;
+  img.setAttribute('src', src);
+  img.classList.remove('pop'); void img.offsetWidth; img.classList.add('pop');
+}
+
+function setRingHot(i) {
+  if (i === ring.hot) return;
+  ring.hot = i;
+  ring.items.forEach((b, k) => b.classList.toggle('hot', k === i));
+  $('ringSay').textContent = i >= 0 ? `${ringName(i)} 갈래!` : '어디 갈까?';
+  if (i >= 0) { try { navigator.vibrate && navigator.vibrate(8); } catch {} }
+}
+
+function openRing() {
+  clearTimeout(ring.closeT);
+  const el = $('ring');
+  el.classList.remove('closing');
+  if (ring.open) return;
+  ring.open = true;
+  syncDotNav();
+  ring.items.forEach((b, i) => {
+    b.classList.toggle('cur', i === nav.cur);
+    b.classList.toggle('has-new', !!(nav.btns[i] && nav.btns[i].classList.contains('has-new')));   // 알아가기 빨간 점
+  });
+  setRingHot(-1);
+  el.hidden = false;
+  layoutRing();
+  // 곰돌이 버튼 쪽에서 뿅 하고 커지게
+  const f = $('ringFab').getBoundingClientRect(), d = $('ringDonut').getBoundingClientRect();
+  $('ringPop').style.transformOrigin = `${f.left + f.width / 2 - d.left}px ${f.top + f.height / 2 - d.top}px`;
+  $('ringFab').setAttribute('aria-expanded', 'true');
+}
+
+function closeRing() {
+  if (!ring.open) return;
+  ring.open = false; ring.press = null;
+  setRingHot(-1);
+  $('ringFab').setAttribute('aria-expanded', 'false');
+  const el = $('ring');
+  el.classList.add('closing');
+  ring.closeT = setTimeout(() => { el.hidden = true; el.classList.remove('closing'); setRingFace('idle'); }, 170);
+}
+
+function ringGo(i) {
+  if (!nav.secs[i]) return closeRing();
+  setRingFace('idle');
+  goToSection(i, 'smooth');
+  closeRing();
+}
+
+function initRing() {
+  const fab = $('ringFab'), el = $('ring');
+  if (!fab || ring.inited) return;
+  ring.inited = true;
+  const pre = new Image(); pre.src = RING_FACE.press;   // 누르자마자 바로 바뀌게 미리 받아 두기
+  fab.hidden = false;
+
+  const down = (e, from) => {
+    if (ring.press) return;
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
+    const wasOpen = ring.open;
+    openRing();
+    ring.press = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, from, wasOpen };
+    setRingFace('press');
+    if (from === 'ring') setRingHot(ringIndexAt(e.clientX, e.clientY));
+  };
+  const move = (e) => {
+    const p = ring.press;
+    if (!p || e.pointerId !== p.id) return;
+    if (!p.moved && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 8) return;
+    p.moved = true;
+    setRingHot(ringIndexAt(e.clientX, e.clientY));
+  };
+  const up = (e, cancel) => {
+    const p = ring.press;
+    if (!p || e.pointerId !== p.id) return;
+    ring.press = null;
+    const i = cancel ? -1 : ringIndexAt(e.clientX, e.clientY);
+    if (i >= 0) return ringGo(i);
+    if (!cancel && p.from === 'fab' && !p.moved && !p.wasOpen) { setRingFace('idle'); return; }   // 톡 → 열린 채로 기다리기
+    closeRing();
+  };
+
+  fab.addEventListener('pointerdown', (e) => down(e, 'fab'));
+  fab.addEventListener('pointermove', move);
+  fab.addEventListener('pointerup', (e) => up(e, false));
+  fab.addEventListener('pointercancel', (e) => up(e, true));
+  fab.addEventListener('click', (e) => { if (e.detail === 0) (ring.open ? closeRing() : openRing()); });   // 키보드용
+  fab.addEventListener('contextmenu', (e) => e.preventDefault());   // 길게 누를 때 메뉴 안 뜨게
+  el.addEventListener('pointerdown', (e) => down(e, 'ring'));
+  el.addEventListener('pointermove', move);
+  el.addEventListener('pointerup', (e) => up(e, false));
+  el.addEventListener('pointercancel', (e) => up(e, true));
+  el.addEventListener('contextmenu', (e) => e.preventDefault());
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ring.open) closeRing(); });
+  addEventListener('resize', () => { if (ring.open) layoutRing(); });
 }
 
 /* ====================== 🚪 지금 뭐해? (교수님 방 문패) ====================== */
