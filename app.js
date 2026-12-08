@@ -3236,7 +3236,11 @@ async function sendGrape() {
     grape.view = them;
     emoToast(`💜 ${WHO[them].name} 송이에 포도 한 알!`);
     notifyPartner('praise');
-  } else { grape.view = them; emoToast(`🌱 ${WHO[them].name} 송이에 초록 포도로 조용히 달았어`); }
+  } else {
+    grape.view = them;
+    emoToast(`🌱 ${WHO[them].name} 송이에 초록 포도를 달았어`);
+    notifyPartner('askgrape', {}, '🌱 부탁 포도');   // 🔔 상대한테 (Worker 배포 전엔 이모티콘 문구로). 부탁 내용은 알림에 안 실어
+  }
   renderGrape();
 }
 function askState(id, st) {
