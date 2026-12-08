@@ -3023,11 +3023,11 @@ if ($('petBox')) {
 // 💜 칭찬 = 보라 포도알 (언제든, 제한 없이)
 // 🌱 부탁 = 초록 포도알 (덜 익음). 고쳐야 하는 사람 송이에 바로 달려서 자리를 차지해.
 //    받은 사람은 "💪 노력할게" / "🙋 고쳐봤어", 익히는 건 부탁한 사람만 ✨ → 그 자리에서 ⭐ 보라 포도로 익어
-// 송이는 GRAPE_BUNCH알. 15자리가 다 차고 **전부 보라색**이어야 완성 = 🎟️ 소원권 1장
+// 송이는 GRAPE_BUNCH알. 자리가 다 차고 **전부 보라색**이어야 완성 = 🎟️ 소원권 1장
 //    (초록이 남아 있으면 완성 안 됨 → 그 뒤 포도는 다음 송이에 대기)
-// 부탁은 각자 진행 중인 게 GRAPE_ASK_MAX개까지 (한꺼번에 쌓이면 지치니까). 부탁은 알림 없이 조용히.
+// 부탁은 각자 진행 중인 게 GRAPE_ASK_MAX개까지 (한꺼번에 쌓이면 지치니까). 부탁도 🔔 알림 감 (내용은 안 싣고).
 // 저장: couples/{sha256(docId + ':grape')} = 암호화된 { items: [{ id, kind:'praise'|'ask', from, to, text, at, state, ackAt, ripeAt }], wishes: [{ owner, n, usedAt, text }] }
-const GRAPE_BUNCH = 15;
+const GRAPE_BUNCH = 10;   // 송이 하나 = 10알 (15는 너무 많아서 줄임). 바꾸면 그림도 알아서 4·3·2·1 삼각형으로
 const GRAPE_ASK_MAX = 3;
 const grape = { store: null, data: { items: [], wishes: [] }, loaded: false, view: null, kind: 'praise', sel: null, busy: false, shown: new Set() };
 const normGrape = (v) => {
@@ -3036,7 +3036,7 @@ const normGrape = (v) => {
 };
 const grapeId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const isGrape = (it) => it.kind === 'praise' || (it.kind === 'ask' && it.state === 'ripe');   // 보라(익은) 포도
-// 이 사람 송이 계산: 칭찬·부탁(초록 포함)을 생긴 순서대로 15알씩 나눠.
+// 이 사람 송이 계산: 칭찬·부탁(초록 포함)을 생긴 순서대로 GRAPE_BUNCH알씩 나눠.
 // 앞에서부터 "꽉 차고 전부 보라"인 송이만 완성으로 셈 → 초록이 익거나 거둬져야 그 송이가 완성돼
 function bunchInfo(who, items = grape.data.items) {
   const seq = items.filter((it) => it.to === who && (it.kind === 'praise' || it.kind === 'ask')).sort((a, b) => a.at - b.at);
@@ -3102,14 +3102,14 @@ function renderGrape() {
     $('grapeSend').textContent = grape.kind === 'praise' ? '💜 포도 달아주기' : '🌱 부탁 남기기';
     $('grapeHint').textContent = grape.kind === 'praise' ? `${WHO[them].icon} ${WHO[them].name} 송이에 보라 포도 한 알이 열려`
       : full ? `진행 중인 부탁이 ${GRAPE_ASK_MAX}개야. 하나가 익으면 또 쓸 수 있어 🌱`
-      : `${WHO[them].icon} 송이에 초록 포도로 달려. 알림 없이 조용히, 익히는 건 나만 (지금 ${myOpenAsks}/${GRAPE_ASK_MAX})`;
+      : `${WHO[them].icon} 송이에 초록 포도로 달려. 🔔 알림 가고, 익히는 건 나만 (지금 ${myOpenAsks}/${GRAPE_ASK_MAX})`;
   }
   renderAsks(me, them);
   renderWishes(me, them);
   renderFarm();   // 🌿 심을 송이 수 · 탭 빨간 점
 }
 
-// 포도송이 그림: 5·4·3·2·1 = 15알 (거꾸로 된 삼각형)
+// 포도송이 그림: 거꾸로 된 삼각형 (10알 = 4·3·2·1). 줄 수에 맞춰 그림 높이도 맞춤
 function drawBunch(inBunch) {
   const svg = $('grapeSvg'), NS = 'http://www.w3.org/2000/svg';
   svg.innerHTML = '';
@@ -3117,7 +3117,10 @@ function drawBunch(inBunch) {
   mk('path', { d: 'M100 30 C100 18 104 10 112 4', fill: 'none', stroke: '#7A5A3A', 'stroke-width': 5, 'stroke-linecap': 'round' });
   mk('path', { d: 'M104 22 C116 6 140 6 150 16 C138 30 116 32 104 22Z', fill: '#9ACB8F', stroke: '#1f1f1f', 'stroke-width': 3, 'stroke-linejoin': 'round' });
   mk('path', { d: 'M108 21 C120 16 132 14 142 15', fill: 'none', stroke: '#1f1f1f', 'stroke-width': 1.6, 'stroke-linecap': 'round' });
-  const rows = [5, 4, 3, 2, 1], R = 15, gapX = 31, gapY = 27;
+  const R = 15, gapX = 31, gapY = 27, rows = [];
+  for (let left = GRAPE_BUNCH, n = Math.ceil((Math.sqrt(8 * GRAPE_BUNCH + 1) - 1) / 2); left > 0; n--) { rows.unshift(Math.min(n, left)); left -= Math.min(n, left); }
+  rows.reverse();   // 위가 넓고 아래로 좁아지게
+  svg.setAttribute('viewBox', `0 0 200 ${48 + (rows.length - 1) * gapY + R + 3}`);
   let k = 0;
   rows.forEach((n, r) => {
     for (let c = 0; c < n; c++) {
